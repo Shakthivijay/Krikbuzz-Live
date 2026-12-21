@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="510" height="290" viewBox="0 0 510 290">
+<g transform="translate(310 150) rotate(-22) scale(1 .76)" stroke="#a8efa1" fill="none">
+<circle r="187" fill="#103740" stroke-opacity=".25" stroke-width="23"/>
+<circle r="172" fill="#28635b"/><circle r="145" stroke-width="45" opacity=".06"/><circle r="99" stroke-width="45" opacity=".06"/>
+<rect x="-75" y="-127" width="150" height="254" rx="75" stroke-dasharray="5 6"/>
+<path d="M0 -44L-125 -117A172 172 0 0 1 -45 -166Z" fill="#c2fc72" opacity=".16" stroke="none"/>
+<rect x="-15" y="-60" width="30" height="120" fill="#cdb78a" stroke="none"/>
+<path d="M-22 -45H22M-22 45H22M-10 -55V-40M10 -55V-40M-10 55V40M10 55V40" stroke="white"/>
+<path d="M0 -44L-90 -146" stroke="#ddff83" stroke-width="3"/><circle cx="-90" cy="-146" r="7" fill="#dafa67"/>
+<g fill="#fff"><circle cy="85" r="5"/><circle cx="-51" cy="77" r="5"/><circle cx="101" cy="111" r="5"/><circle cx="57" cy="-48" r="5"/><circle cx="-131" cy="-8" r="5"/><circle cx="44" cy="-143" r="5"/><circle cx="-25" cy="-92" r="5"/><circle cx="-56" cy="-41" r="5"/><circle cx="133" cy="8" r="5"/></g></g></svg>

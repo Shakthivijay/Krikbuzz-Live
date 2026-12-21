@@ -1,0 +1,29 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta name=theme-color content="#101e31"><title>Krikbuzz Live</title>
+<link rel=manifest href=/manifest.json><link rel=stylesheet href=/style.css>
+<header><div><strong><i>◉</i> Krikbuzz <em>LIVE</em></strong><button id=account>Sign in</button></div></header>
+<main>
+<div class=strip><b>Match centre</b><span id=status role=status>Connecting…</span></div>
+<section id=hero aria-label="Live score">
+<small id=meta>CHENNAI vs MUMBAI · T20</small>
+<h1 id=team>Loading match…</h1>
+<div aria-live=polite><strong id=score>–/–</strong> <span id=overs></span></div>
+<div id=rate></div>
+<div class=row><small>THIS OVER</small><div id=recent></div></div>
+</section>
+<div class=grid><div>
+<section><div class=row><h2>Predict the over</h2><small id=round></small></div>
+<p id=prompt>How many runs will they score?</p>
+<div id=picks><button>0-5</button><button>6-10</button><button>11+</button></div>
+<p id=notice role=status>Exact +10 · Adjacent +3</p></section>
+<section><nav><button class=active data-panel=feed>Ball by ball</button><button data-panel=card>Scorecard</button><button data-panel=leaders>Leaderboard</button></nav>
+<div id=feed>Waiting for deliveries…</div><div id=card hidden></div><div id=leaders hidden></div></section>
+</div><aside>
+<section><h2><i>✦</i> Ask the match</h2><p id=mode>Current innings</p>
+<button id=quick>Who is the top scorer?</button>
+<p id=answer role=status></p>
+<form id=ask><input required maxlength=250 aria-label=Question placeholder="Ask about this innings"><button type=button id=voice hidden>Mic</button><button aria-label=Ask>→</button></form></section>
+<section><h2>Fan chat</h2><div id=messages role=log></div>
+<form id=chat><input required maxlength=280 aria-label=Message placeholder="Join the conversation"><button aria-label=Send>↑</button></form><p id=warning role=alert></p></section>
+</aside></div></main>
+<dialog><form id=auth><h2>Sign in</h2><input aria-label=Name placeholder=Name maxlength=40 hidden><input aria-label=Email type=email placeholder=Email required><input aria-label=Password type=password placeholder="Password (8+ characters)" minlength=8 required><p id=issue role=alert></p><button>Continue</button><button type=button id=toggle>Create account</button><button type=button id=close>Cancel</button></form></dialog>
+<script src=/app.js></script></html>
