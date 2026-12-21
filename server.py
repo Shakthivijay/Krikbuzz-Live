@@ -63,6 +63,7 @@ row=sql('select data from balls order by seq desc limit 1').fetchone()
 last=json.loads(row[0]) if row else {}
 fans=set()
 def send(event):
+    event=json.dumps(event,separators=(",",":"))
     for q in list(fans):
         if q.full():
             fans.remove(q)
@@ -106,8 +107,10 @@ async def narrate(b):
     end=styles[b['result']]
     options=[b['commentary'],f"{b['batter']} faces {b['bowler']}. {end}",
              f"{end} {b['bowler']} to {b['batter']}."]
-    choice=await model('Select the most engaging accurate cricket commentary. Return index 0, 1 or 2.',[facts,options])
-    if choice in ('0','1','2'):
+    options.extend([f"{end} {b['runs']}/{b['wickets']} after {b['overs']} overs.",
+                    f"{b['bowler']} to {b['batter']} — {end} {b['runs']}/{b['wickets']}."])
+    choice=await model('Compose one ball commentary by choosing an accurate line. Return its zero-based index 0 to 4.',[facts,options])
+    if choice in ('0','1','2','3','4'):
         b['commentary']=options[int(choice)]
         with db:
             sql('update balls set data=? where seq=?',json.dumps(b),b['seq'])
@@ -137,7 +140,7 @@ def replay(seq):
     return [json.loads(r[0]) for r in sql('select data from balls where seq>? order by seq',seq)]
 
 def cursor(req):
-    try: return max(0,int(req.query.get('since','0')))
+    try: return min(2**63-1,max(0,int(req.query.get('since','0'))))
     except ValueError: raise web.HTTPBadRequest()
 
 async def socket(req):
@@ -153,7 +156,7 @@ async def socket(req):
             for row in sql('select data from balls where seq>? and seq<=? order by seq',seq,high):
                 await ws.send_str(row[0])
             while (event:=await q.get()) is not None:
-                await ws.send_json(event)
+                await ws.send_str(event)
         finally: await ws.close()
     task=asyncio.create_task(writer())
     try:
@@ -204,6 +207,12 @@ async def ask(question):
              'target':r"(what is |what.s )?(the )?target"}
     label=await model('Classify current innings question as top, score, rate, wickets, target or unknown. No forecasts.',question)
     valid=[k for k,v in intents.items() if re.fullmatch(v,q)]
+    if not valid and label in intents and re.fullmatch(
+        r"(?:who|what|how|which|tell|show|give|current|live|top|leading|highest|score|run|wickets?)"
+        r"(?: (?:me|is|has|are|many|the|our|so|far|right|now|in|this|innings|live|current|total|team|"
+        r"batter|player|batsman|leading|top|most|highest|scorer|score|scoring|scored|runs?|rate|"
+        r"target|chase|wickets?|down|fallen|lost|please))+",q):
+        valid=[label]
     if not valid: return refusal
     intent=label if label in valid else valid[0]
     b=last
