@@ -1,140 +1,307 @@
-# Krikbuzz Live
+# 🏏 Krikbuzz Live
 
-A mobile-first match centre for an always-running fictional Chennai vs Mumbai T20. The public match ID is `demo`. Each delivery is committed before broadcast. A new match starts after the chase, and sequence numbers continue across games and restarts.
+### A Real-Time Cricket Match Centre with AI-Powered Commentary
 
-## Run the demo
+Krikbuzz Live is a mobile-first, real-time cricket match platform built around an always-running fictional Chennai vs Mumbai T20 match.
 
-Use Python 3.12 or later. In PowerShell, from the project directory, run
+It combines live ball-by-ball updates, AI-powered commentary, multilingual voice narration, match analysis, fan predictions, live chat and offline support.
+
+Every delivery is committed before broadcast, ensuring reliable updates, sequence-based replay and recovery when users disconnect.
+
+**Demo Match ID:** `demo`
+
+---
+
+## ✨ Features
+
+- 🔴 **Live Scoreboard** – Real-time scores with WebSocket updates.
+- 🤖 **AI Commentary** – Context-aware commentary grounded in verified match data.
+- 🌐 **Multilingual Support** – English, Tamil and Hindi commentary.
+- 🎙️ **Voice Commentary** – Listen to live commentary using text-to-speech.
+- 😂 **Comedy Mode** – Optional entertaining cricket commentary.
+- 📊 **Match Analysis** – Ball-by-ball analysis and over comparisons.
+- 🏆 **Fan Predictions** – Predict next-over runs and earn points.
+- 💬 **Live Chat** – Real-time chat with moderation and rate limiting.
+- 🧠 **AI Match Assistant** – Ask questions about match statistics.
+- 📱 **Offline Support** – View saved scorecards and missed-ball recaps.
+- 🔔 **Wicket Notifications** – Browser push notifications.
+- 🔄 **Reliable Reconnection** – Replay missed deliveries using sequence numbers.
+
+---
+
+## 🛠️ Tech Stack
+
+| Category | Technologies |
+|---|---|
+| Backend | Python |
+| Frontend | HTML, CSS, JavaScript |
+| Database | SQLite |
+| Real-time Communication | WebSockets |
+| AI / LLM | Ollama, Qwen 2.5 1.5B |
+| Hosted LLM | OpenAI-compatible API |
+| Text-to-Speech | Sarvam AI Bulbul v4 Flash |
+| Cross-worker Communication | Redis Pub/Sub |
+| Deployment | Docker, Docker Compose, Caddy |
+| Testing | Python unittest, Playwright |
+
+---
+
+## 🚀 Getting Started
+
+### Prerequisites
+
+- Python 3.12 or later
+- Git
+- Ollama (for local AI commentary)
+
+### 1. Clone the Repository
+
+```bash
+git clone YOUR_REPOSITORY_URL
+cd Krikbuzz-Live
+```
+
+### 2. Create a Virtual Environment
+
+**Windows (PowerShell)**
 
 ```powershell
 python -m venv .venv
+```
+
+### 3. Install Dependencies
+
+```powershell
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+### 4. Set Up the Local AI Model
+
+Install Ollama and pull the model:
+
+```bash
+ollama pull qwen2.5:1.5b
+```
+
+### 5. Start the Application
+
+```powershell
 .\.venv\Scripts\python.exe run_local.py
 ```
 
-Open [the local match centre](http://127.0.0.1:8090). The launcher uses an installed Ollama model named `qwen2.5:1.5b`, starts Ollama on loopback if needed, warms the model and stores match data in `krikbuzz.db`. It does not download a model. If Ollama is installed but the model is missing, use `ollama pull qwen2.5:1.5b` or select another installed local model with `--model`. Use `--port` to change the web port. The model keeps composing commentary while the server runs. Stop the server with Ctrl+C.
+### 6. Open the Application
 
-For a hosted LLM, set `LLM_KEY`, `LLM_URL` and `LLM_MODEL` in the server environment and run `python server.py`. This entry point defaults to port 8080, host `0.0.0.0` and database `live.db`. Use `HOST=127.0.0.1` for local-only access. On Linux, use `.venv/bin/python`. Only Docker Compose reads `.env` automatically.
+Visit:
 
-Without a provider key, `server.py` displays **Scorecard** mode. It uses instant factual commentary, a limited question grammar, three computed highlights and a local abuse filter. Use the local AI launcher or configure a provider for LLM evaluation.
+http://127.0.0.1:8090
 
-## Two-minute walkthrough
+The application starts the local AI model, initializes the database and begins generating match commentary.
 
-1. Open the match in two browser profiles. Watch both scores update. Pause the commentary, then resume to see new balls. Use the delivery filter to find boundaries or wickets.
-2. Sign up with an email, a name and at least eight password characters. Choose one next-over range. After the pick locks, compare the crowd percentages. Open **My picks** to see the actual total, points and exact picks after settlement.
-3. Post a chat message from one account and see it on the other screen. Try a personal insult to demonstrate rejection. The sixth accepted attempt inside ten seconds gets HTTP 429.
-4. Ask “Who is the top scorer?”, “How many runs in over 1?”, “What is the powerplay score?” or “स्कोर क्या है?”. Check the cited team, over and sequence. Ask “Who will win?” to demonstrate refusal.
-5. Open **Analysis**. Select an over to inspect each ball. During the chase, compare cumulative runs at the same number of legal balls. At the innings break, inspect the three highlights in **Scorecard** or **Analysis**.
-6. After the first connected load, take one browser offline for a few balls. Reload offline to view the saved scorecard. Reconnect and open **View recap**. The app checks every missed sequence and lists the latest 60 missed deliveries, with full totals for the gap.
-7. Under the score, switch between **English**, **தமிழ்** and **हिन्दी**, then tap **Listen**. The language and **Comedy** switch apply to the live caption, delivery history, missed-ball recap and speech. They stay selected across reloads, including offline. Sound starts only when requested.
-8. The mic accepts voice questions. The bell enables wicket notifications after sign-in and permission. The phone navigation keeps Ask and Chat one tap away.
+Press `Ctrl + C` to stop the server.
 
-### Commentary and voices
+---
 
-Classic commentary is selected by default. It uses short, complete Tamil and Hindi lines with player names and verified delivery and score details. Comedy remains an optional style with locally stored banter selected by result, delivery streak and chase. English classic mode shows the server’s AI refinements. Language and style changes affect live captions, history, recap and speech.
+## 🤖 AI-Powered Commentary
 
-Tamil Listen uses Sarvam Bulbul v4 Flash when `SARVAM_API_KEY` is configured. Its API key stays on the server. The default Tamil persona is `vijay_ta_narration`; set `SARVAM_TTS_SPEAKER` to another Bulbul v4 Flash persona if you prefer its sound. Without a key, the app uses an installed Tamil device voice and will not read romanized Tamil through an English voice. English uses device voices, and Hindi keeps its existing native or phonetic device fallback. Spoken calls keep only the newest waiting delivery during playback. Changing language cancels the previous reading.
+Krikbuzz Live uses an LLM to generate contextual cricket commentary.
 
-## HTTP and WebSocket contract
+The AI system receives verified match information and selects supported facts to construct commentary.
 
-All paths in the match section below follow `/api/matches/demo`. Protected calls use `Authorization: Bearer <token>` with JSON request bodies.
+### How It Works
 
-| Method and path | Access | Purpose |
-| --- | --- | --- |
-| GET /api/health | Public | Returns `{"status":"ok"}` |
-| GET or POST /api/tts | Public | Reports Tamil TTS availability or returns generated MP3 speech |
-| POST /api/auth/signup | Public | `email`, `password`, `name` → token and fan |
-| POST /api/auth/login | Public | `email`, `password` → token and user |
-| POST /api/auth/logout | Signed in | Revoke this session |
-| GET /api/matches | Public | Latest snapshot, next slot, completed innings and stream identity. Add `?include=feed` for current-game commentary |
-| GET /ws?matchId=demo&since=42 | Public upgrade | Replay from 43, followed by the live WebSocket stream |
-| GET /balls?since=42 | Public | Every delivery with seq greater than 42, streamed in ascending order |
-| POST /predictions | Signed in | One-based `innings`, `over` and `bucket` of `0-5`, `6-10` or `11+`. Optional `game` rejects stale requests |
-| GET /predictions | Signed in | Identity and last 80 personal picks with actual runs and points |
-| GET /poll | Public | Aggregate counts for the open over |
-| GET /leaderboard | Public | Current game sorted by points, exact picks, then ID |
-| GET /chat | Public | Latest 50 messages |
-| POST /chat | Signed in | `text`, 1–280 characters. Abuse returns 422. Rate limit returns 429 |
-| POST /ask | Public | `question`, 1–250 characters → answer and source snapshot |
-| GET or POST /push | Signed in | VAPID public key or register/remove a browser subscription |
-| POST /simulate | Admin | Add one delivery on the primary |
+1. The cricket simulator generates a delivery.
+2. The server commits the delivery to SQLite.
+3. Verified match information is extracted from the persisted score snapshot.
+4. The LLM selects relevant facts and commentary intent.
+5. The server validates the generated response.
+6. Commentary is persisted and broadcast to connected users.
 
-Only `type: "ball"` advances a WebSocket cursor. Other event types are `commentary`, `summary`, `chat`, `leaderboard` and `poll`. A commentary or summary update references the original ball by sequence.
+The model cannot independently introduce player names, scores or statistics into its response.
 
-## Engineering walkthrough
+### Supported AI Features
 
-### How does replay avoid missing a ball?
+- Context-aware match commentary.
+- Match-related question answering.
+- Automatic commentary refinement.
+- Match highlights.
+- Multilingual commentary support.
 
-A worker registers the socket queue and takes its high-water sequence without yielding. One writer sends committed rows after the supplied cursor through that boundary, in batches of 64. It then drains the queued live events. A full 256-event queue disconnects a lagging client so the rest can continue. The browser reconnects from its last contiguous sequence, detects gaps, ignores obsolete socket callbacks and reloads chat, standings and picks. A persistent stream ID detects a replaced database.
+---
 
-The primary commits to SQLite WAL before fan-out. Each worker serializes an event once for all local fans. Redis Pub/Sub wakes the other worker, which reads the committed rows in order. A 350 ms reconciliation loop recovers missed notifications for balls and chat. Ephemeral poll or model refinements can be refreshed from the API. A separate SQLite lock prevents a second simulator from starting on the same database.
+## 🎙️ Voice Commentary
 
-### How are scoring and predictions kept consistent?
+The application supports speech narration in three languages.
 
-The simulator emits a ball about every 2.9 seconds. Its weighted outcomes average about 8.1 runs per six legal balls. It handles dots, singles, twos, threes, fours, sixes, wides and legal wicket deliveries. A wide adds one run and starts the over without incrementing the legal count. Strike rotates on odd runs and at over boundaries. The innings ends after 120 legal balls, ten wickets or a successful chase.
+| Language | Voice Provider |
+|---|---|
+| English | Device voices |
+| Tamil | Sarvam AI Bulbul v4 Flash |
+| Hindi | Native / phonetic device voices |
 
-Fours, sixes and wickets each have a distinct scoreboard banner for the duration of the delivery. Reduced-motion preferences suppress the entrance effects. Use **Pace** to choose live, 5 or 8 seconds per ball. Slower playback holds back the scoreboard, commentary, analysis and audio in this tab. Predictions, standings, chat, Ask and wicket notifications follow the live match. The browser still saves every live update and shows how many balls are queued. **Go live**, a page reload, reconnect or more than 256 queued deliveries restores live viewing.
+Tamil voice narration uses Sarvam AI when an API key is configured.
 
-Pick validation and insertion use a write transaction. The unique user/game/innings/over key prevents duplicate submissions, including simultaneous requests on two workers. The first delivery closes an over. The closing ball, actual over runs and awards of 10, 3 or 0 points commit together. A partial final over counts. A future over cancelled by the chase or an all-out is removed. Rankings reset for each game.
+Add the following environment variables:
 
-### How do you keep the AI from inventing stats?
-
-The server builds verified clauses from one persisted score snapshot. The model chooses clause indices, a supported intent or the amount of context. It cannot insert its own names, numbers or prose. The server rejects malformed plans and unsupported questions. Commentary starts with an immediate line, then the background task persists and broadcasts a refinement for that sequence. Highlights use a fixed headline and two distinct facts.
-
-Local moderation checks common abusive forms before the model. A configured moderator must return an explicit verdict. A timeout or invalid verdict returns 503. The server rechecks the five-message sliding window inside the write transaction after moderation. A small model can still make classification mistakes. Test with the intended languages and provider before a public rollout.
-
-### What breaks first at 100,000 fans?
-
-Fan-out bandwidth, per-socket work, slow readers and reconnect bursts are the first delivery risks. A 1.5 KB ball at 100,000 connections requires roughly 150 MB of outbound payload per ball before transport overhead. An active chat or full standings broadcast can cost more. SQLite serializes writes and the local LLM has limited inference throughput. This build targets a demonstration on one host.
-
-For that scale, separate the sequencer from horizontally scaled gateways. Store deliveries and a transactional outbox in Postgres. Partition events by match, send compact score deltas, cache snapshots, batch replay and limit leaderboard updates to top ranks plus the current user. Use shared atomic quotas, bounded model queues, backpressure and jittered reconnects. Measure p95/p99 end-to-end latency, sequence lag, queue depth, dropped connections and database contention from several regions.
-
-## Accounts and administration
-
-Signup always assigns the fan role. Passwords use scrypt and unique salts. Opaque seven-day tokens are stored as hashes on the server and held in browser session storage. Roles are read from the database on each protected request. After verifying ownership, an operator can promote an existing account using the correct database file, for example
-
-```sh
-python -c "import sqlite3; db=sqlite3.connect('krikbuzz.db'); print(db.execute('UPDATE users SET role=? WHERE email=?', ('admin','owner@example.org')).rowcount); db.commit()"
+```env
+SARVAM_API_KEY=your_api_key
+SARVAM_TTS_MODEL=bulbul:v4-flash
+SARVAM_TTS_SPEAKER=vijay_ta_narration
 ```
 
-Expect one updated row. Sign in again to display the admin simulation control. No default administrator or public promotion endpoint is included.
+The API key remains on the server.
 
-## Deployment
+---
 
-Copy `.env.example` to `.env` and supply server-side provider settings. Use an OpenAI-compatible chat completions endpoint. One commentary request every 2.9 seconds means about 29,800 calls per day, plus chat, questions and summaries. The provider receives cricket facts, questions and chat text. Set spending limits and a suitable privacy notice before going public.
+## 🏗️ System Architecture
 
-For Docker Compose, set `SARVAM_API_KEY` in `.env`; for a direct Python launch, set it in the server environment. The app sends short Tamil commentary lines to Sarvam only while a listener has enabled **Listen**. `SARVAM_TTS_MODEL` defaults to `bulbul:v4-flash`, and `SARVAM_TTS_SPEAKER` defaults to `vijay_ta_narration`.
-
-```sh
-docker compose up --build -d --wait
+```text
+             Cricket Simulator
+                     |
+                     v
+              SQLite Database
+                     |
+                     v
+              Event Processing
+                     |
+          +----------+----------+
+          |                     |
+          v                     v
+      WebSocket             AI Commentary
+          |                     |
+          v                     v
+    Connected Users       LLM Validation
+                                |
+                                v
+                         Commentary Update
+                                |
+                                v
+                         WebSocket Broadcast
+                                |
+                                v
+                         Live Match Centre
 ```
 
-This starts the primary on loopback port 8080, a second worker on 8081 and internal Redis. Both workers require one host-local database volume for SQLite WAL. Only the primary simulates deliveries. The replica forwards authorized simulation calls. The primary remains a single point of failure. Do not put the SQLite volume on a network filesystem.
+### Real-Time Communication
 
-For an Internet-facing deployment, point a hostname at the Docker host, set `MATCH_DOMAIN` and a valid `VAPID_SUBJECT` in `.env`, and make TCP ports 80 and 443 available. Then run
+- WebSockets deliver live match updates.
+- Sequence numbers maintain delivery order.
+- SQLite WAL ensures committed data is available before broadcasting.
+- Redis Pub/Sub coordinates multiple application workers.
+- Reconnection logic recovers missed deliveries.
 
-```sh
-docker compose --profile public up --build -d --wait
-```
+---
 
-Caddy handles HTTPS, forwards WebSocket upgrades and balances requests between workers. Keep worker ports bound to loopback. Compose enables `TRUST_GATEWAY` because Caddy overwrites the client-address header. Leave this option off on directly exposed servers. Back up the database using SQLite's backup API. Preserve the VAPID key across restores. The generated identity is stored in the database unless `VAPID_PRIVATE_KEY` is supplied.
+## 📡 API Endpoints
 
-The service worker caches the app shell, fonts and graphics. Local storage holds public score data. API responses, credentials and chat are excluded from the service-worker cache. Push requires a supported secure browser and permission. Voice recognition can depend on the browser's own speech service. Test these on the intended phone and origin.
+| Endpoint | Method | Description |
+|---|---|---|
+| `/api/health` | GET | Server health check |
+| `/api/auth/signup` | POST | Register a new user |
+| `/api/auth/login` | POST | User authentication |
+| `/api/auth/logout` | POST | Logout |
+| `/api/matches` | GET | Fetch match information |
+| `/ws` | WebSocket | Live match updates |
+| `/balls` | GET | Retrieve ball-by-ball history |
+| `/predictions` | GET / POST | Manage predictions |
+| `/poll` | GET | Crowd prediction statistics |
+| `/leaderboard` | GET | Match leaderboard |
+| `/chat` | GET / POST | Live chat |
+| `/ask` | POST | Ask match-related questions |
+| `/push` | GET / POST | Manage push notifications |
+| `/simulate` | POST | Admin match simulation |
 
-## Verification
+---
 
-Use the virtual environment that installed the dependencies.
+## 🧪 Testing
 
-```sh
+Run the unit tests:
+
+```bash
 python -m unittest discover -v
+```
+
+Install Playwright:
+
+```bash
 python -m pip install playwright==1.66.1
 python -m playwright install chromium
+```
+
+Run UI tests:
+
+```bash
 python ui_check.py
+```
+
+Run live connection tests:
+
+```bash
 python live_check.py http://127.0.0.1:8090
 ```
 
-Set `TEST_REDIS_URL` to a dedicated Redis endpoint for the two optional integration cases. The browser check uses installed Chrome on Windows and Chromium on Linux. Set `BROWSER_CHANNEL=chromium` to use Playwright Chromium on Windows. Tests isolate their databases, trigger real HTTP and socket traffic, and include delayed and invalid provider responses.
+---
 
-The read-only live check opens 50 connections, validates four consecutive balls on each, reconnects one client and checks missed deliveries against HTTP history. Run it against an authorized deployment with clocks synchronized. Local timings exclude public network and proxy latency. The GitHub workflow also provisions Redis, runs the browser test, validates the gateway and smoke-tests both containers.
-#   K r i k b u z z - L i v e  
- 
+## 🐳 Docker Deployment
+
+Start the application using Docker Compose:
+
+```bash
+docker compose up --build -d --wait
+```
+
+For public deployment with HTTPS:
+
+```bash
+docker compose --profile public up --build -d --wait
+```
+
+Caddy handles HTTPS and WebSocket upgrades.
+
+---
+
+## 📈 Scalability Considerations
+
+The current implementation targets a demonstration on a single host.
+
+For larger deployments, the architecture can be extended with:
+
+- PostgreSQL for persistent match data.
+- Horizontally scaled WebSocket gateways.
+- Partitioned event streams.
+- Redis-based coordination and shared quotas.
+- Cached match snapshots.
+- Batched event replay.
+- Backpressure and reconnect management.
+- Distributed AI inference queues.
+
+---
+
+## 🔐 Security
+
+- Password hashing using scrypt.
+- Unique password salts.
+- Hashed session tokens.
+- Role-based access control.
+- Chat moderation.
+- Request rate limiting.
+- Server-side API key management.
+
+---
+
+## 🔮 Future Enhancements
+
+- [ ] Real cricket match data integration.
+- [ ] Advanced AI-generated match insights.
+- [ ] Improved voice-based match interaction.
+- [ ] Player performance analytics.
+- [ ] Personalized commentary.
+- [ ] Enhanced match prediction models.
+- [ ] Production-scale distributed architecture.
+
+---
+
+## 👨‍💻 Project
+
+**Krikbuzz Live** – Real-time cricket meets AI.
+
+Built to explore real-time distributed systems, AI-powered applications, WebSocket communication, multilingual voice interaction and scalable backend architecture.
