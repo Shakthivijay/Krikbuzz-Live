@@ -305,3 +305,42 @@ For larger deployments, the architecture can be extended with:
 **Krikbuzz Live** – Real-time cricket meets AI.
 
 Built to explore real-time distributed systems, AI-powered applications, WebSocket communication, multilingual voice interaction and scalable backend architecture.
+
+## Live Deployment
+
+- **Live URL:** https://krikbuzz-live-91hx.onrender.com/ (single-service Docker deployment on Render with HTTPS and WebSockets)
+- **Architecture doc:** See [ARCHITECTURE.md](ARCHITECTURE.md) for the Mermaid system diagram, SQLite WAL data model, gapless replay protocol, grounded AI pipeline, security controls, and 100k-fan scaling trade-offs.
+- **Environment config:** Copy `.env.example` to `.env` for Docker Compose or configure the variables directly in your host environment (`LLM_URL`, `LLM_MODEL`, `LLM_KEY`, optional `SARVAM_API_KEY`, `VAPID_SUBJECT`, `VAPID_PRIVATE_KEY`). Without `LLM_KEY`, the server runs cleanly in deterministic **Scorecard** mode.
+
+## Test Logins & Admin Role
+
+No default admin credentials are committed or seeded.
+
+- **Fan account:** Sign up directly in the app (or via `POST /api/auth/signup`) with any email, display name, and 8+ character password. Signup always assigns the `fan` role.
+- **Admin account (for `POST /api/matches/demo/simulate`):** Promote an existing user locally against the active database file, then sign in again:
+
+```sh
+python -c "import sqlite3; db=sqlite3.connect('krikbuzz.db'); print(db.execute('UPDATE users SET role=? WHERE email=?', ('admin','owner@example.org')).rowcount); db.commit()"
+```
+
+## Feature Status
+
+| Area | Status | Notes |
+| --- | --- | --- |
+| M1 · Auth & roles (`fan` / `admin`) | Complete | `scrypt` password hashing, SHA-256 hashed 7-day Bearer tokens, server-side role checks |
+| M2 · Live feed & scorecard | Complete | Always-running T20 simulator (`demo`, every 2.9 s), monotonic `seq`, legal-ball overs, CRR/RRR |
+| M3 · Realtime WS & gapless replay | Complete | Tested with 50 clients (`11.31 ms` unit / `25.6 ms` live worst-case) and ordered reconnect replay |
+| M4 · Predictions & leaderboard | Complete | Locked on first delivery of over, unique per fan/over (`409`), `10 / 3 / 0` pts, live poll & board |
+| M5 · Fan chat, rate limit & moderation | Complete | Realtime WS broadcast, 5 msgs / 10 s (`429`), local + LLM abuse filter (`422`) |
+| M6 · Grounded AI commentary & Q&A | Complete | Non-blocking index-based commentary & bounded Q&A grammar (zero invented stats; refuses unknowns) |
+| M7 · Product quality & accessibility | Complete | Responsive Ultra-Clean Minimal Pro dark/light UI (`320–1440 px`), offline/empty/error states, reduced motion, strict CSP |
+| G1 · 2-instance Redis Pub/Sub | Built | Implemented in `hub.py` and `docker-compose.yml`; Redis integration tests skip locally when Redis is unavailable |
+| G2 · AI innings summary (3 highlights) | Complete | Persisted on innings end, refined asynchronously with verified fact indices |
+| Bonus · Push, offline PWA, Voice Ask | Complete | VAPID wicket alerts, installable offline PWA (`sw.js` + `localStorage`), voice Ask + EN/TA/HI commentary |
+
+*(Note: on Render's free tier without a persistent disk, SQLite state resets on restart or idle spin-down; attach a disk at `/data` or run `docker-compose.yml` for persistent storage.)*
+
+## AI Usage Log
+
+- **Runtime AI:** OpenAI-compatible chat completions (`LLM_URL`, `LLM_KEY`, `LLM_MODEL`; local Ollama `qwen2.5:1.5b` via `run_local.py`) for grounded commentary refinement, 3-highlight innings summaries, freer-phrasing Q&A intent routing, and chat moderation. Falls back to deterministic **Scorecard** mode when `LLM_KEY` is blank. Optional Sarvam Bulbul v4 Flash provides server-side Tamil TTS.
+- **Development assistance:** AI coding assistance was used to redesign the frontend theme (`web/style.css`) into the Ultra-Clean Minimal Pro dark/light UI, audit requirements and add form-field `id`/`name` accessibility attributes (`web/index.html`), align `ui_check.py` with the Classic commentary default, run Playwright visual/overflow verification, and draft `ARCHITECTURE.md` and these submission README sections.
