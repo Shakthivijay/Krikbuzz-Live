@@ -1,29 +1,212 @@
-<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta name=theme-color content="#101e31"><title>Krikbuzz Live</title>
-<link rel=manifest href=/manifest.json><link rel=stylesheet href=/style.css>
-<header><div><strong><i>◉</i> Krikbuzz <em>LIVE</em></strong><button id=account>Sign in</button></div></header>
-<main>
-<div class=strip><b>Match centre</b><span id=status role=status>Connecting…</span></div>
-<section id=hero aria-label="Live score">
-<small id=meta>CHENNAI vs MUMBAI · T20</small>
-<h1 id=team>Loading match…</h1>
-<div aria-live=polite><strong id=score>–/–</strong> <span id=overs></span></div>
-<div id=rate></div>
-<div class=row><small>THIS OVER</small><div id=recent></div></div>
-</section>
-<div class=grid><div>
-<section><div class=row><h2>Predict the over</h2><small id=round></small></div>
-<p id=prompt>How many runs will they score?</p>
-<div id=picks><button>0-5</button><button>6-10</button><button>11+</button></div>
-<p id=notice role=status>Exact +10 · Adjacent +3</p></section>
-<section><nav><button class=active data-panel=feed>Ball by ball</button><button data-panel=card>Scorecard</button><button data-panel=leaders>Leaderboard</button></nav>
-<div id=feed>Waiting for deliveries…</div><div id=card hidden></div><div id=leaders hidden></div></section>
-</div><aside>
-<section><h2><i>✦</i> Ask the match</h2><p id=mode>Current innings</p>
-<button id=quick>Who is the top scorer?</button>
-<p id=answer role=status></p>
-<form id=ask><input required maxlength=250 aria-label=Question placeholder="Ask about this innings"><button type=button id=voice hidden>Mic</button><button aria-label=Ask>→</button></form></section>
-<section><h2>Fan chat</h2><div id=messages role=log></div>
-<form id=chat><input required maxlength=280 aria-label=Message placeholder="Join the conversation"><button aria-label=Send>↑</button></form><p id=warning role=alert></p></section>
-</aside></div></main>
-<dialog><form id=auth><h2>Sign in</h2><input aria-label=Name placeholder=Name maxlength=40 hidden><input aria-label=Email type=email placeholder=Email required><input aria-label=Password type=password placeholder="Password (8+ characters)" minlength=8 required><p id=issue role=alert></p><button>Continue</button><button type=button id=toggle>Create account</button><button type=button id=close>Cancel</button></form></dialog>
-<script src=/app.js></script></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#08090c">
+  <meta name="description" content="Follow a live simulated Chennai vs Mumbai T20. Get every delivery, predict the next over and ask questions about the match.">
+  <title>Krikbuzz Live · Chennai vs Mumbai</title>
+  <link rel="icon" href="/icon.svg">
+  <link rel="apple-touch-icon" href="/icon-192.png">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="preload" href="/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/stadium.webp" as="image">
+  <link rel="preload" href="/four.webp" as="image" fetchpriority="low">
+  <link rel="preload" href="/six.webp" as="image" fetchpriority="low">
+  <link rel="preload" href="/wicket.webp" as="image" fetchpriority="low">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+<a class="skip" href="#scoreboard">Skip to score</a>
+<header>
+  <div class="wrap bar">
+    <a class="brand" href="#live" aria-label="Krikbuzz Live home"><img src="/icon.svg" alt="" width="39" height="39">Krikbuzz <em>LIVE</em></a>
+    <nav aria-label="Main">
+      <a href="#live" aria-current="page"><svg class="icon" aria-hidden="true"><use href="/icons.svg#live"></use></svg><span>Match centre</span></a>
+      <a href="#ranks"><svg class="icon" aria-hidden="true"><use href="/icons.svg#trophy"></use></svg><span>Leaderboard</span></a>
+      <a href="#mine"><svg class="icon" aria-hidden="true"><use href="/icons.svg#target"></use></svg><span>My picks</span></a>
+      <a class="mobile" href="#assistant"><svg class="icon" aria-hidden="true"><use href="/icons.svg#spark"></use></svg><span>Ask</span></a>
+      <a class="mobile" href="#fans"><svg class="icon" aria-hidden="true"><use href="/icons.svg#chat"></use></svg><span>Chat</span></a>
+    </nav>
+    <div class="tools">
+      <button class="square" id="theme" aria-label="Switch to light mode" title="Light mode"><svg class="icon" aria-hidden="true"><use href="/icons.svg#sun"></use></svg></button>
+      <button class="square" id="alerts" aria-label="Wicket notifications" title="Wicket notifications"><svg class="icon" aria-hidden="true"><use href="/icons.svg#bell"></use></svg></button>
+      <button class="primary" id="account">Sign in <svg class="icon" aria-hidden="true"><use href="/icons.svg#arrow"></use></svg></button>
+    </div>
+  </div>
+</header>
+<a id="mini" href="#live" hidden aria-label="Back to the live score">
+  <span id="mini-score"></span><span id="mini-over"></span>
+</a>
+<main class="wrap" id="live">
+  <noscript>Enable JavaScript to follow the live match.</noscript>
+  <div id="network" role="status" hidden><span id="connection"></span><button id="retry">Reconnect</button></div>
+  <div id="catchup" class="between" hidden>
+    <button id="missed"></button>
+    <button class="square" id="dismiss" aria-label="Dismiss recap"><svg class="icon" aria-hidden="true"><use href="/icons.svg#close"></use></svg></button>
+  </div>
+  <div class="grid">
+    <section id="scoreboard" class="box" aria-label="Live scoreboard" tabindex="-1">
+      <div class="hero">
+        <div class="meta row">
+          <span id="status" role="status">Syncing</span>
+          <span>T20</span><i></i><span id="innings">1st innings</span><i></i><span>Demo</span>
+          <button id="pace" aria-label="Playback speed" aria-haspopup="dialog" title="Playback speed" disabled><svg class="icon" aria-hidden="true"><use href="/icons.svg#speed"></use></svg><span id="pace-label">Pace</span></button>
+          <button class="square" id="share" aria-label="Share match" title="Share match"><svg class="icon" aria-hidden="true"><use href="/icons.svg#share"></use></svg></button>
+        </div>
+        <h1 class="row">
+          <span id="team" class="row"><img src="/chennai.svg" width="34" height="34" alt=""><span>Chennai</span></span>
+          <span class="vs">vs</span>
+          <span id="rival" class="row"><img src="/mumbai.svg" width="28" height="28" alt=""><span>Mumbai</span></span>
+        </h1>
+        <div class="scoreline row" aria-live="polite" aria-atomic="true">
+          <strong id="score">–/–</strong><span id="overs">– ov</span>
+        </div>
+        <div class="metrics row">
+          <span>CRR <strong id="rate">–</strong></span>
+          <span id="rrwrap" hidden>RRR <strong id="rr">–</strong></span>
+          <span><span id="targetlabel">Projected</span> <strong id="target">–</strong></span>
+        </div>
+        <p id="situation">Loading the latest score…</p>
+        <div id="moment" aria-hidden="true" hidden></div>
+      </div>
+      <div class="between" id="delay" hidden>
+        <span id="lag"></span>
+        <button id="jump-live"><svg class="icon" aria-hidden="true"><use href="/icons.svg#live"></use></svg>Go live</button>
+      </div>
+      <div class="over row">
+        <span id="over-label">This over</span>
+        <div class="row" id="recent" aria-label="Deliveries in this over"></div>
+        <span id="total">– runs</span>
+      </div>
+      <div id="radio" role="group" aria-label="Live commentary">
+        <div class="radio-controls row">
+          <button id="listen" hidden aria-label="Listen to live commentary" aria-pressed="false">
+            <svg class="icon" aria-hidden="true"><use href="/icons.svg#speaker"></use></svg>
+            <span class="equalizer" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            <span id="listen-text">Listen</span>
+          </button>
+          <div class="row" id="languages" role="group" aria-label="Commentary language">
+            <button data-lang="en" lang="en" aria-pressed="true">English</button>
+            <button data-lang="ta" lang="ta" aria-pressed="false" title="Tamil">தமிழ்</button>
+            <button data-lang="hi" lang="hi" aria-pressed="false" title="Hindi">हिन्दी</button>
+          </div>
+          <button id="comedy" aria-label="Comedy commentary" aria-pressed="true" title="Switch between comedy and classic commentary">
+            <svg class="icon" aria-hidden="true"><use href="/icons.svg#smile"></use></svg>
+            <span>Comedy</span><i aria-hidden="true"></i>
+          </button>
+        </div>
+        <div id="radio-caption"><b id="radio-call"></b> <span id="punchline"></span></div>
+        <p id="voice-note" role="status"></p>
+      </div>
+    </section>
+
+    <section id="match" class="box" aria-label="Match details">
+      <div class="tabs row" aria-label="Match views">
+        <button data-panel="feed" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="/icons.svg#live"></use></svg>Commentary</button>
+        <button data-panel="card" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="/icons.svg#card"></use></svg>Scorecard</button>
+        <button data-panel="analysis" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="/icons.svg#chart"></use></svg>Analysis</button>
+      </div>
+      <div id="feed">
+        <div id="onfield"></div>
+        <div class="between feed-head"><h2>Ball by ball</h2>
+          <button id="pause" aria-pressed="false" title="Pause commentary scrolling"><svg class="icon" aria-hidden="true"><use href="/icons.svg#pause"></use></svg>Pause</button>
+          <label class="filter row">
+            <select id="filter" aria-label="Filter deliveries">
+              <option value="all">All balls</option><option value="big">Boundaries</option><option value="wicket">Wickets</option>
+            </select><svg class="icon" aria-hidden="true"><use href="/icons.svg#down"></use></svg>
+          </label>
+        </div>
+        <div id="deliveries"><p class="empty">Waiting for the first delivery…</p></div>
+        <button class="more" id="more" hidden>Show earlier balls <svg class="icon" aria-hidden="true"><use href="/icons.svg#down"></use></svg></button>
+      </div>
+      <div id="card" hidden>
+        <div class="subtabs row" id="sides"><button data-side="1">Chennai</button><button data-side="2">Mumbai</button></div>
+        <div id="stats"></div>
+      </div>
+      <div id="analysis" hidden></div>
+    </section>
+
+    <aside class="rail" aria-label="Fan zone">
+    <section id="prediction" class="box pad">
+      <div class="between">
+        <h2><svg class="icon" aria-hidden="true"><use href="/icons.svg#target"></use></svg> Predict the over</h2><span id="round">Over –</span>
+      </div>
+      <p id="live-slot" hidden></p>
+      <p id="prompt">How many runs in the next over?</p>
+      <div id="picks" aria-label="Predicted runs" role="group">
+        <button data-bucket="0-5" disabled>0–5</button>
+        <button data-bucket="6-10" disabled>6–10</button>
+        <button data-bucket="11+" disabled>11+</button>
+      </div>
+      <div id="poll" hidden></div>
+      <div class="rewards row"><svg class="icon" aria-hidden="true"><use href="/icons.svg#bolt"></use></svg><span><b>+10</b> exact</span><i></i><span><b>+3</b> adjacent</span>
+        <button id="rules" aria-label="Scoring rules" title="Scoring rules"><svg class="icon" aria-hidden="true"><use href="/icons.svg#info"></use></svg></button>
+      </div>
+      <p id="notice" role="status"></p>
+    </section>
+
+    <section id="assistant" class="box pad">
+      <div class="between">
+        <h2><svg class="icon" aria-hidden="true"><use href="/icons.svg#spark"></use></svg> Ask the match</h2><span id="mode" title="Answers from the current innings">Scorecard</span>
+      </div>
+      <div id="quick" class="row">
+        <button data-q="Who is the top scorer?">Top scorer?</button>
+        <button data-q="How many boundaries?">Boundaries?</button>
+        <button data-q="Last over">Last over?</button>
+      </div>
+      <div id="response" hidden>
+        <div class="between"><b id="asked"></b><button id="clear-answer" aria-label="Clear answer"><svg class="icon" aria-hidden="true"><use href="/icons.svg#close"></use></svg></button></div>
+        <p id="answer" role="status"></p><small id="source"></small>
+      </div>
+      <form id="ask" class="compose row">
+        <input id="question" name="question" type="text" required maxlength="250" aria-label="Question" autocomplete="off" placeholder="Ask about this innings…">
+        <button type="button" id="voice" hidden aria-label="Ask by voice" title="Ask by voice"><svg class="icon" aria-hidden="true"><use href="/icons.svg#mic"></use></svg></button>
+        <button class="go" aria-label="Ask question"><svg class="icon" aria-hidden="true"><use href="/icons.svg#arrow"></use></svg></button>
+      </form>
+    </section>
+
+    <section id="fans" class="box pad">
+      <div class="between"><h2><svg class="icon" aria-hidden="true"><use href="/icons.svg#chat"></use></svg> Fan chat</h2><span class="chat-status" id="chat-status">Connecting</span></div>
+      <div id="messages" role="log" aria-label="Match conversation" tabindex="0">Connecting to chat…</div>
+      <div class="row" id="emoji" aria-label="Quick reactions">
+        <button aria-label="Fire">🔥</button><button aria-label="Applause">👏</button>
+        <button aria-label="Heart eyes">😍</button><button aria-label="Cricket">🏏</button>
+        <button aria-label="Surprised">😮</button><button aria-label="Celebration">🙌</button>
+      </div>
+      <form id="chat" class="compose row">
+        <input id="chat-input" name="text" required maxlength="280" aria-label="Chat message" placeholder="Join the conversation…" autocomplete="off">
+        <button class="go" aria-label="Send message"><svg class="icon" aria-hidden="true"><use href="/icons.svg#send"></use></svg></button>
+      </form>
+      <p id="warning" role="alert"></p>
+    </section>
+    <section id="top" class="box pad">
+      <div class="between"><h2><svg class="icon" aria-hidden="true"><use href="/icons.svg#trophy"></use></svg>Leaderboard</h2>
+        <button id="all-ranks">View all <svg class="icon" aria-hidden="true"><use href="/icons.svg#arrow"></use></svg></button>
+      </div>
+      <div id="leaders"></div>
+    </section>
+    </aside>
+  </div>
+  <footer class="between"><span>Krikbuzz Live &nbsp;·&nbsp; Simulated T20</span><button id="install" hidden>Install app</button><span id="game"></span></footer>
+</main>
+<dialog id="modal" aria-labelledby="modal-heading">
+  <div class="between">
+    <h2 id="modal-heading">Sign in</h2>
+    <button id="close" class="square" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="/icons.svg#close"></use></svg></button>
+  </div>
+  <form id="auth" hidden>
+    <p id="intro">Sign in to predict, chat and track your points.</p>
+    <label id="name-label" hidden>Name<input id="name" maxlength="40" autocomplete="name" placeholder="Your name"></label>
+    <label>Email<input id="email" type="email" required maxlength="254" autocomplete="email" placeholder="you@example.com"></label>
+    <label>Password<input id="password" type="password" minlength="8" required autocomplete="current-password" placeholder="At least 8 characters"></label>
+    <p id="issue" role="alert"></p>
+    <button class="primary" id="submit-auth">Sign in</button>
+    <button type="button" id="toggle">Create account</button>
+  </form>
+  <div id="details"></div>
+</dialog>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>

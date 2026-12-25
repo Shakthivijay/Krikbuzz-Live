@@ -1,5 +1,9 @@
 *
 !server.py
+!hub.py
+!cricket.py
+!assistant_ai.py
+!notifications.py
 !web/
 !web/**
 !requirements.txt

@@ -1,0 +1,71 @@
+# Both workers must use the same host-local volume for SQLite WAL locking.
+x-environment: &environment
+  REDIS_URL: redis://redis:6379/0
+  TRUST_GATEWAY: "1"
+  LLM_KEY: ${LLM_KEY:-}
+  LLM_MODEL: ${LLM_MODEL:-gpt-4o-mini}
+  LLM_URL: ${LLM_URL:-https://api.openai.com/v1/chat/completions}
+  SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+  SARVAM_TTS_MODEL: ${SARVAM_TTS_MODEL:-bulbul:v4-flash}
+  SARVAM_TTS_SPEAKER: ${SARVAM_TTS_SPEAKER:-vijay_ta_narration}
+  VAPID_SUBJECT: ${VAPID_SUBJECT:-}
+  VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+
+x-worker: &worker
+  build: .
+  restart: unless-stopped
+  volumes:
+    - krikdata:/data
+
+services:
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 2s
+      retries: 10
+
+  primary:
+    <<: *worker
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment: *environment
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  replica:
+    <<: *worker
+    ports:
+      - "127.0.0.1:8081:8080"
+    environment:
+      <<: *environment
+      PRIMARY_URL: http://primary:8080
+    depends_on:
+      primary:
+        condition: service_healthy
+
+  gateway:
+    image: caddy:2-alpine
+    profiles: [public]
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      MATCH_DOMAIN: ${MATCH_DOMAIN:-localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+    depends_on:
+      primary:
+        condition: service_healthy
+      replica:
+        condition: service_healthy
+
+volumes:
+  krikdata:
+  certificates:

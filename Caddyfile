@@ -1,0 +1,9 @@
+{$MATCH_DOMAIN} {
+    encode gzip
+    reverse_proxy primary:8080 replica:8080 {
+        lb_policy round_robin
+        health_uri /api/health
+        health_interval 10s
+        header_up X-Krikbuzz-Client {remote_host}
+    }
+}

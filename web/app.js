@@ -1,148 +1,167 @@
-const $=id=>document.getElementById(id), put=(id,t)=>$(id).textContent=t
-let user=JSON.parse(sessionStorage.user||'null'), balls=JSON.parse(localStorage.balls||'[]'), slot, online=false
-const root='/api/matches/demo/'
-async function api(url,data){
- const res=await fetch(url.startsWith('/')?url:root+url,data?{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+user?.token},body:JSON.stringify(data)}:{})
- const json=await res.json()
- if(!res.ok)throw Error(json.error||'Request failed')
- return json
+import { $, put, el, count, save } from './ui.js'
+import { state, api, show } from './client.js'
+import { renderMatch, delivery } from './match.js'
+import { drawPicks, loadFans, settle, chatEvent, onPoll, onRanking } from './fans.js'
+import './extras.js'
+import { appendBall, live, play, refine, watching } from './playback.js'
+
+const cacheKey = 'krik-demo-v3'
+let generation = 0
+let socket, timer, watchdog
+let failures = 0
+let lastSignal = Date.now()
+
+function status(online, text = '') {
+  if (!online) live()
+  $('pace').disabled = !online
+  state.online = online
+  const syncing = !online && (!text || text.startsWith('Sync') || text.startsWith('Catching'))
+  put('status', online ? 'Live' : syncing ? 'Syncing' : 'Offline')
+  put('chat-status', online ? 'Live' : syncing ? 'Connecting' : 'Offline')
+  for (const id of ['status','chat-status']) $(id).classList.toggle('online', online)
+  $('network').hidden = online || !text
+  put('connection', text)
+  $('retry').hidden = syncing
+  for (const node of document.querySelectorAll('#chat button,#ask button,#quick button,#emoji button')) node.disabled = !online
+  drawPicks()
 }
-function el(tag,text,cls=''){
- const e=document.createElement(tag)
- e.textContent=text;e.className=cls;return e
+
+function draw(changedSeq) {
+  const match = state.match
+  if (!match) return
+  put('mode', match.ai ? 'AI assisted' : 'Scorecard')
+  $('mode').title = match.ai ? 'AI with verified current innings stats' : 'Using local scorecard answers for this innings'
+  const view = watching()
+  if (changedSeq == null || changedSeq <= view.latest.seq) renderMatch(view)
+  drawPicks()
+  save(cacheKey, match)
 }
-function line(...nodes){
- const e=el('div','','line');e.append(...nodes);return e
+
+// Keep just one full snapshot per innings. Feed rows need only display fields.
+function applyBall(b) {
+  const m = state.match
+  const nextGame = m.latest.game !== b.game
+  if (nextGame) $('catchup').hidden = true
+  appendBall(m, b)
+  draw(b.seq)
+  settle(b, nextGame)
+  play(b)
 }
-const chip=r=>el('span',r,'chip c'+r)
-function feed(){
- $('feed').replaceChildren(...balls.slice(-16).reverse().map(b=>line(el('small',b.overs),chip(b.result),b.commentary,el('strong',b.runs+'/'+b.wickets))))
+
+function update(event) {
+  if (event.type === 'chat') chatEvent(event)
+  if (event.type === 'poll') onPoll(event)
+  if (event.type === 'leaderboard') onRanking(event)
+  if (event.type === 'commentary' || event.type === 'summary') {
+    refine(event)
+    draw(event.seq)
+  }
 }
-function render(){
- const b=balls.at(-1)
- if(!b)return
- localStorage.balls=JSON.stringify(balls)
- put('meta','CHENNAI vs MUMBAI · T20 · INNINGS '+b.innings)
- put('team',b.team)
- put('score',b.runs+'/'+b.wickets)
- put('overs',b.overs+' ov')
- put('rate','CRR '+b.rate.toFixed(2)+(b.target?'   ·   Target '+b.target:'')+(b.done?'   ·   Innings complete':''))
- $('recent').replaceChildren(...b.recent.map(chip))
- $('card').replaceChildren(line('Batter',el('strong','Runs (balls)')),...Object.entries(b.bat).map(([name,[r,n]])=>line(name,el('strong',r+' ('+n+')'))),...(b.summary||[]).map(t=>line(t)))
- const next=b.done?{game:b.game+(b.innings===2),innings:3-b.innings,over:1}:{game:b.game,innings:b.innings,over:b.over+1}
- if(JSON.stringify(next)!==JSON.stringify(slot)){
- slot=next
- put('round','INN '+slot.innings+' · OVER '+slot.over)
- put('notice','Exact +10 · Adjacent +3')
- }
- const pick=sessionStorage[user?.user.id+JSON.stringify(slot)]
- for(const btn of $('picks').children){
- btn.disabled=!online||!!pick||slot.over>20
- btn.classList.toggle('chosen',pick===btn.textContent)
- }
- if(slot.over>20)put('notice','Final over in progress')
- else if(pick)put('notice','Prediction saved · '+pick+' runs')
- feed()
+
+function showRecap(missed) {
+  const title = (missed.total === 1 ? '1 delivery' : missed.total + ' deliveries') + ' while you were away'
+  put('missed', title + ' · View recap')
+  $('catchup').hidden = false
+  $('missed').onclick = () => show('catchup', 'While you were away',
+    el('p', title + ' · ' + count(missed.runs, 'run') + ' · ' + count(missed.wickets, 'wicket') +
+      (missed.total > missed.balls.length ? '. Showing the latest ' + missed.balls.length + '.' : '.')),
+    ...missed.balls.slice().reverse().map(delivery))
 }
-function leaders(list){
- $('leaders').replaceChildren(...list.map((p,i)=>line('#'+(i+1),p.name,el('strong',p.points+' pts'))))
- if(!list.length)put('leaders','No scores yet. Predict an over to join.')
+$('dismiss').onclick = () => { $('catchup').hidden = true }
+
+function disconnect() {
+  generation++
+  clearTimeout(timer)
+  clearInterval(watchdog)
+  socket?.close()
+  socket = null
 }
-function message(m){
- const box=$('messages')
- if(!box.children.length)box.replaceChildren()
- const p=el('p','');p.append(el('b',m.name+'  '),m.text);box.append(p)
- if(box.children.length>50)box.firstChild.remove()
- box.scrollTop=box.scrollHeight
+function retry() {
+  disconnect()
+  status(false, state.match ? 'Offline · Showing the last saved score. Retrying…' : 'Match unavailable. Retrying…')
+  const delay = Math.min(10000, 700 * 2 ** failures++)
+  timer = setTimeout(connect, delay + Math.random() * 350)
 }
-async function connect(){
- try{
- const m=(await api('/api/matches')).matches[0]
- put('mode',m.ai?'AI assisted · Current innings':'Local answers · Current innings')
- if(!balls.length||balls.at(-1).seq>m.latest.seq){
- balls=(await api('balls?since='+Math.max(0,m.latest.seq-16))).balls
- render()
- }
- const ws=new WebSocket((location.protocol==='https:'?'wss':'ws')+'://'+location.host+'/ws?matchId=demo&since='+balls.at(-1).seq)
- ws.onopen=()=>{
- online=true;put('status','● LIVE DEMO');render()
- api('leaderboard').then(d=>leaders(d.leaderboard)).catch(()=>put('leaders','Rankings unavailable'))
- api('chat').then(d=>{put('messages','Start the conversation');d.messages.forEach(message)}).catch(()=>put('messages','Chat unavailable'))
- }
- ws.onmessage=({data})=>{
- const b=JSON.parse(data)
- if(b.type==='ball'){
- if(b.seq!==balls.at(-1).seq+1)return ws.close()
- if(b.game!==balls.at(-1).game)leaders([])
- balls.push(b);balls=balls.slice(-16);render()
- }else if(b.type==='chat')message(b)
- else if(b.type==='leaderboard')leaders(b.leaderboard)
- else if(b.type==='commentary'){
- const ball=balls.find(x=>x.seq===b.seq)
- if(ball){ball.commentary=b.text;feed()}
- }
- }
- ws.onclose=retry
- }catch{retry()}
+
+async function connect() {
+  disconnect()
+  const version = generation
+  status(false, state.match ? 'Syncing the latest score…' : '')
+  try {
+    const snapshot = (await api('/api/matches?include=feed')).matches.find(m => m.id === 'demo')
+    // An older worker may still be serving /matches during a rolling update.
+    if (!snapshot.feed) {
+      snapshot.epoch = 'legacy'
+      const history = await api('balls?since=' + Math.max(0, snapshot.latest.seq - 300))
+      snapshot.feed = history.balls.filter(b => b.game === snapshot.latest.game && b.seq <= snapshot.latest.seq)
+    }
+    if (generation !== version) return
+    const high = snapshot.latest.seq
+    const reset = !state.match?.latest || state.match.epoch !== snapshot.epoch || state.match.latest.seq > high
+    let cursor = reset ? high : state.match.latest.seq
+    const gap = high - cursor
+    const missed = {total:0, runs:0, wickets:0, balls:[]}
+    function ready() {
+      state.match = snapshot
+      failures = 0
+      draw()
+      status(true)
+      loadFans(reset)
+      if (missed.total) showRecap(missed)
+    }
+    if (!gap) {
+      state.match = snapshot
+      draw()
+    } else status(false, 'Catching up on ' + gap + ' missed ' + (gap === 1 ? 'delivery' : 'deliveries') + '…')
+    const url = new URL('/ws', location.href)
+    url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:'
+    url.search = new URLSearchParams({matchId:'demo', since:cursor})
+    socket = new WebSocket(url)
+    lastSignal = Date.now()
+    watchdog = setInterval(() => {
+      if (Date.now() - lastSignal > 9500) retry()
+    }, 3000)
+    socket.onopen = () => {
+      if (generation === version && !gap) ready()
+    }
+    socket.onmessage = e => {
+      if (version !== generation) return
+      const event = JSON.parse(e.data)
+      if (event.type !== 'ball') {
+        if (cursor >= high) update(event)
+        return
+      }
+      lastSignal = Date.now()
+      if (event.seq !== cursor + 1) return retry()
+      cursor = event.seq
+      if (cursor > high) {
+        applyBall(event)
+        return
+      }
+      // Validate every missed sequence. Paint once at the snapshot boundary
+      // instead of animating old balls through a stale scorecard.
+      missed.total++
+      missed.runs += event.result === 'Wd' ? 1 : Number(event.result) || 0
+      missed.wickets += Number(event.result === 'W')
+      missed.balls.push(event)
+      if (missed.balls.length > 60) missed.balls.shift()
+      if (cursor === high) ready()
+    }
+    socket.onclose = () => { if (generation === version) retry() }
+  } catch {
+    if (generation === version) retry()
+  }
 }
-function retry(){online=false;put('status','Offline · Retrying');render();setTimeout(connect,2000)}
-for(const btn of document.querySelectorAll('nav button'))btn.onclick=()=>{
- for(const tab of document.querySelectorAll('nav button')){
- $(tab.dataset.panel).hidden=tab!==btn
- tab.classList.toggle('active',tab===btn)
- }
-}
-const modal=document.querySelector('dialog'),auth=$('auth'),[nameField,email,password]=auth.querySelectorAll('input')
-function account(){put('account',user?'Sign out':'Sign in')}
-$('account').onclick=()=>{
- if(!user)return modal.showModal()
- user=null;sessionStorage.removeItem('user');account();render()
-}
-$('close').onclick=()=>modal.close()
-$('toggle').onclick=()=>{
- nameField.hidden=!nameField.hidden
- nameField.required=!nameField.hidden
- auth.querySelector('h2').textContent=nameField.hidden?'Sign in':'Create account'
- put('toggle',nameField.hidden?'Create account':'Sign in');put('issue','')
-}
-auth.onsubmit=async e=>{
- e.preventDefault()
- try{
- user=await api('/api/auth/'+(nameField.hidden?'login':'signup'),{name:nameField.value,email:email.value,password:password.value})
- sessionStorage.user=JSON.stringify(user);account();modal.close();auth.reset();render()
- }catch(err){put('issue',err.message)}
-}
-for(const btn of $('picks').children)btn.onclick=async()=>{
- if(!user)return modal.showModal()
- const target=slot,bucket=btn.textContent,id=user.user.id
- try{
- await api('predictions',{...target,bucket})
- sessionStorage[id+JSON.stringify(target)]=bucket;render()
- }catch(err){put('notice',err.message)}
-}
-$('chat').onsubmit=async e=>{
- e.preventDefault()
- if(!user)return modal.showModal()
- const input=e.target.elements[0]
- try{await api('chat',{text:input.value});input.value='';put('warning','')}
- catch(err){put('warning',err.message)}
-}
-const question=$('ask').elements[0]
-$('ask').onsubmit=async e=>{
- e.preventDefault();put('answer','Checking scorecard…')
- try{put('answer',(await api('ask',{question:question.value})).answer)}
- catch(err){put('answer',err.message)}
-}
-$('quick').onclick=()=>{question.value=$('quick').textContent;$('ask').requestSubmit()}
-const Speech=window.SpeechRecognition||window.webkitSpeechRecognition
-if(Speech){
- $('voice').hidden=false
- $('voice').onclick=()=>{
- const mic=new Speech();mic.lang='en-IN'
- mic.onresult=e=>{question.value=e.results[0][0].transcript;$('ask').requestSubmit()}
- mic.onerror=()=>put('answer','Voice unavailable. Type your question.')
- mic.start()
- }
-}
-account();render();connect()
-if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js')
+$('retry').onclick = connect
+window.addEventListener('commentarychange', () => {
+  if (state.match) renderMatch(watching())
+})
+window.addEventListener('online', connect)
+window.addEventListener('offline', retry)
+window.addEventListener('pagehide', disconnect)
+window.addEventListener('pageshow', e => { if (e.persisted) connect() })
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && (!state.online || Date.now() - lastSignal > 9000)) connect()
+})
+draw()
+connect()
